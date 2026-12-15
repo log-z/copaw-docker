@@ -4,7 +4,135 @@
 >
 > 官方文档：http://qwenpaw.agentscope.io/docs/
 >
-> **更新日期**: 2026-11-18
+> **更新日期**: 2026-12-15
+
+---
+
+## 重要更新 (2026-12-15)
+
+### v2.3.1 (2026-12-15)
+
+> 次版本，完整 changelog 范围为 v2.3.0.post1...v2.3.1（139 个提交，21 位新贡献者）。核心变化：**MCP、QwenPaw Local（llama.cpp）与本地 Whisper 转写抽离为随包分发的内置插件**、会话存储改为追加写、新增手机 Web App 与 Plugin SDK 1.2。
+>
+> 注：官方 Release Notes 按 v2.3.0...v2.3.1 全量生成，其中频道插件更新 (#8699)、命令卡片意图 (#8638)、引用回复片段 (#8609) 与 Creator (#8654) 已在 v2.3.0.post1 发布，本节不再重复。
+
+#### 新功能
+
+**手机 Web App**
+- **手机 Web App** - 在手机浏览器中切换云端与已绑定的本地工作区、继续对话、处理审批；本地节点需保持在线并连接支持 Web App 的 Platform 部署。可添加到手机主屏幕 (#8793)
+- **扫码登录** - 在本地 Console 出示二维码，手机扫码后在电脑上核对数字并确认授权；授权为一次性、2 分钟有效，不包含长期登录令牌 (#8793, #8999)
+
+**对话**
+- **会话分叉与历史分页** - 可从符合条件的某一轮分叉出独立的新会话，保留到所选轮次为止的历史；长会话的旧消息按页加载 (#8532)
+- **Prompt Link 预填草稿** - 通过链接打开新会话并带入可编辑的草稿 (#8998)
+- **重连外部发起的运行** - Console 可重新连接在别处发起的对话运行并续接流式回复 (#8671)
+
+**插件与频道**
+- **Plugin SDK 1.2** - 扩展生命周期管理与开发工具（`drivers` capability 与 `DriverProtocolSpec`、自定义模型提供方、`register_shell_backend`、`resources.run_sync()` 等）；插件可注册 CLI 命令，并向其他插件提供扩展点 (#8764, #8554)
+- **Telegram 按论坛话题隔离会话** - 同一群组的不同话题各自独立会话 (#8857)
+- **QQ 单聊流式回复** (#8409)；**小艺频道可选流式输出** (#8694)
+- **插件化后的 CLI** - `local-llamacpp` 插件注册 `qwenpaw models download / local / remove-local`；新增 `qwenpaw plugin dependency-upgrade apply|status <操作编号>` (#8499, #8764)
+
+**记忆、Creator 与桌面端**
+- **ReMeLight 记忆写入独立模型** - 记忆抽取与整合可单独指定模型 (#7719)
+- **Creator 2.0.7 / 2.0.8** - 评审恢复与媒体修复 (#8886)；跨视频片段由模型规划衔接，并改进评审恢复、音频处理与技能市场 (#8985)
+- **Linux 桌面安装包** - 提供 x86_64 `.deb` 包，支持 Ubuntu 24.04 LTS 及以上、Debian 13 及以上 (#8444)
+- **Office 技能同步** - 与 Anthropic 2026 年 7 月更新保持一致 (#8479)
+
+**用量统计**
+- **ACP 每轮 Token 用量** - 向 ACP 客户端报告每轮用量 (#9185)
+- **定时任务与心跳用量** - 用量记录到对应的轮次 (#8707)
+
+#### 变更
+
+- **QwenPaw Local → 官方插件 `local-llamacpp`** - 本地模型管理与 llama.cpp 服务从核心包移出，随 wheel 提供休眠源码。插件在「设置 → 扩展 → 插件」安装，引擎安装与模型选择在「模型 → Local & Custom」(#8499)
+- **MCP → 官方插件 `qwenpaw-mcp`** - MCP 连接、OAuth 与管理页面由插件提供（SDK 1.2 `drivers`），页面从「智能体 → MCP」移到「设置 → MCP」(#8469)
+- **本地 Whisper → 插件 `local-whisper`** - 转写后端改由 SDK 1.1 `transcription` capability 注册 (#8431)
+- **Codex / Qoder → 官方插件** - Agent 设置页直接链接到对应的后端插件 (#9112)
+- **会话存储改为追加写** - 逐轮追加，Agent 状态按修订以共享字段与增量保存，未变化的修订之间复用，减少长会话的存储占用与历史读取 (#8532, #9067, #9034)
+- **审批策略扩展** - 基于 Shell 的邮件发送、HTTP 写入与文件上传也按审批策略处理 (#8810)
+- **插件依赖安装流程** - 先用 pip 按已观察到的版本约束准备 wheel，经共享依赖检查后写入；需要替换共享包时请用户确认，失败时尝试恢复（见官方 plugins 文档）
+- **官方频道与 harness 插件版本提升** - 全部官方频道插件重新发布 (#9003)
+
+#### Bug 修复
+
+**升级、迁移与备份**
+- **旧会话迁移恢复** - 恢复中断的旧会话迁移，并统一离线清理入口 (#9159)；保留最终旧状态后回收过期快照 (#9064)；会话丢失时恢复到一个新任务 (#9166)
+- **备份恢复** - 恢复时延后 Agent 启动，避免文件占用冲突（主要针对 Windows）(#8997)；备份包成员时间戳钳制到 ZIP 可表示范围 (#9050)
+- **插件存储迁移** - 处理 Windows 路径前缀 (#8897)；离线预检后释放环境锁 (#8900)
+
+**对话与控制台**
+- **长会话滚动** - 滚动时保留流式消息与阅读位置 (#9124)，分页与滚动稳定 (#8953, #8951)
+- **重复提交与串会话** - 防止重复提交 (#9123)，侧栏切换会话与过期提交保护 (#9033)
+- **表格与代码块** - 气泡内宽表格与代码块可滚动 (#8823)，Markdown 表格行高 (#9023)
+- **诊断转储** - 限制查询错误转储的大小与保留数量 (#8678)
+
+**模型与运行时**
+- **Ollama 上下文窗口** - 按 `num_ctx` 计算上下文窗口，不再默认 128k (#8236)
+- **配额错误回退** - 支持的 4xx 配额错误允许回退模型 (#8788)；识别网关的上下文溢出 400 (#8615)
+- **自定义网关** - 可声明 OpenAI prompt cache 参数 (#8061)
+- **提供商目录** - 新增 GLM-5.3/5.4 上下文窗口并更新智谱目录 (#9161)；决策模型支持阿里云 Token Plan (#9021)
+- **工具取消** - 取消后不再重复执行工具 (#9200)
+- **MCP 工具重名** - 暴露的工具名冲突时消歧 (#8992)
+- **媒体处理** - 内联媒体预算、被拒后缩放重试并报告省略 (#8785)；长截图缩放时保留细节，并标明被省略的媒体 (#8934)
+- **文件工具编码** - `read`/`edit`/`grep` 正确解码 GBK/CP936，不再丢字节 (#8234)
+- **Token 用量** - Anthropic 缓存 Token 计入实时上下文计量 (#8060)
+- **定时任务** - Agent 重载期间手动触发心跳不再失败 (#9271)
+
+**频道**
+- **投递错误隔离** - 频道投递错误不再中断 Agent 运行时 (#9109)
+- **飞书** - WebSocket 连接与清理失败后恢复 (#9048)；忽略「@所有人」群消息并恢复配置重载 (#9022)
+- **QQ** - WebSocket 清理错误后继续重连 (#8963)；支持完整群消息并遵循「仅被 @ 时回复」(#8658)
+- **Discord** - 分段发送时保留代码围栏 (#8889)
+- **钉钉** - AI 卡片中 Markdown 表格与前文段落分开渲染 (#8601)
+- **频道 worker** - 干净停止需 worker 确认 (#8899)；隔离后恢复 SDK 与 worker 日志 (#8790)
+
+**记忆、插件与远程访问**
+- **OpenViking 记忆插件** - 清理、兼容性与关闭修复 (#8588)；延迟创建工作区前等待启动插件就绪 (#9106)
+- **llama-server** - 始终绑定到存活的 provider (#8841)
+- **Relay 远程访问** - 中断恢复与关闭处理 (#8952)；跨 HTTP / WebSocket 代理恢复 Relay 连接 (#9105)；恢复 Platform 绑定 (#8950)
+- **Windows** - SQLite 扩展长度路径导致会话创建返回 500 (#8994)
+
+**新贡献者**: leom1919、kidding1412、shu-chen-dot-ca、qq1069730908、b84330808、weweeeeee、vincy-ch、no-teasy、wilac-pv、xiaoyesoso、nanxu0124、aming、Ymmcc、deosiree、aiyili、shaojunying、Kangnning、logicwu0、0204zll、ZpitQ、kaiyue-ai。
+
+#### 依赖与打包变化
+
+- 核心依赖移除 `transformers>=4.30.0`、`modelscope>=1.35.0`、`huggingface_hub>=0.20.0`；`jsonschema>=4.0.0` 提升为 `>=4.20.0`，新增 `jsonschema-specifications>=2023.03.6`、`referencing>=0.28.4`
+- `mcp<2.0,>=1.28` 仍是核心依赖（wheel METADATA），MCP 插件 `requirements.txt` 里的 `mcp`、`httpx`、`jsonschema`、`referencing` 在核心环境中即已满足
+- `local` extra 现为 `modelscope>=1.35.0`、`modelscope-hub>=0.7.1`、`huggingface_hub>=0.20.0`，覆盖 `local-llamacpp` 插件声明的 `modelscope-hub`、`huggingface_hub`
+- `full` extra 缩水为 `qwenpaw[channels] + qwenpaw[qwenpaw-data,hub]`，**移除 `local`、`whisper`**；`whisper` extra（`openai-whisper`）保留供手动安装
+- wheel 新增三个命名空间包：`qwenpaw.plugins.bundled.optional.mcp`（`plugins/protocol/mcp`，含预构建前端 `frontend/dist/index.js`）、`qwenpaw.plugins.bundled.provider`（`plugins/provider`）、`qwenpaw.plugins.bundled.transcription`（`plugins/transcription`）；移除 `qwenpaw/local_models/`（8 个文件）
+- `requires-python` 不变（`>=3.11,<3.14`）
+- 官方 `deploy/Dockerfile`：新增 `COPY plugins/protocol/mcp`、`plugins/provider`、`plugins/transcription`；新增 `ENV QWENPAW_LOCAL_MODEL_UPGRADE_MARKER=/app/.local-model-upgrade-checked`（Python 包在容器层，换镜像后需要重新做依赖检查）；控制台构建阶段多拷贝 `computer-use` 的 `locale.ts`。`deploy/entrypoint.sh` 与 `docker-compose.yml` 无变化
+- 官方频道插件全部升版，依赖改由 SDK 1.2 的 `dependencies` capability 声明（`requirements.txt` 为空）：azure-bot 2.0.1→2.0.3，discord / qq / telegram 0.1.0→0.1.3，feishu 0.1.0→0.1.5，其余 0.1.0→0.1.2；`qwenpaw_version.min` 统一为 `2.3.1`
+
+#### 配置/数据影响
+
+- `config.json` 新增 `local_model_plugin_migrated`（本地模型插件迁移完成标记，升级后实测为 `true`）
+- 工作目录新增 `plugin_runtime/migrations/`（`local-llamacpp.checked`、`local-whisper.json`）与 `plugins/.mcp-plugin-migration.json`（MCP 插件迁移记录，含 `automatic` 决策、各工作区状态与事务摘要）
+- 会话存储：工作区新增 `transcript_catalog.db` 与 `transcripts/<storage_id>.db`；旧会话在打开时迁移，`event_log` 以 `migration:started/completed:<session_id>` 幂等键记录，可恢复中断的迁移
+- MCP 页面入口由「智能体 → MCP」改为「设置 → MCP」；MCP 来源仍保存在 `workspaces/<id>/drivers/mcp/*.yaml`
+- 环境变量（按源码中出现的 `QWENPAW_*` 名统计）：新增 `QWENPAW_LOCAL_MODEL_UPGRADE_MARKER`（默认 `<工作目录>/plugin_runtime/migrations/local-llamacpp.checked`）、`QWENPAW_PLATFORM_URL`、`QWENPAW_BACKEND_INSTANCE`、`QWENPAW_INTERNAL_HOST_API_HOST`、`QWENPAW_MEDIA_OMITTED_KEY`、`QWENPAW_QUERY_ERROR_DUMP_DIR`、`QWENPAW_TOOL_RESULT_SNAPSHOT_GROWTH`、`QWENPAW_TOOL_RESULT_SNAPSHOT_MIN_BYTES`；移除 `QWENPAW_LOCAL_PROVIDER_IDS`
+- CLI：`models download / local / remove-local` 改由 `local-llamacpp` 插件注册，未安装插件时不存在；新增 `plugin dependency-upgrade apply|status <操作编号>`
+
+#### 对 Docker 部署的影响
+
+> 本节针对本项目（copaw-docker）的自建镜像，除特别说明外均在 2.3.1 镜像上实测。
+
+1. **沙箱补丁需扩展到 2.3.1** - 2.3.1 的 `qwenpaw/sandbox/config.py` 与 2.3.0.post1 **逐字节相同**（已对照 PyPI wheel 核实），上游 Landlock 探测修复仍未合入。`scripts/patch-sandbox-landlock-probe.py` 的 `TARGETS` 已加入 2.3.1（复用同一组 pre/post 哈希）；未加入时脚本对 2.3.1 退出码 1，构建在补丁步骤失败。在最新 `python:3.13-slim` 上做了有/无补丁对照实测（直接调用真实的 `CodeModeTool`）：有补丁时探测为 `supported=True / LANDLOCK`，开关打开后 `run_code` 正常执行，工作区内可写、工作区外写入被内核拒绝；无补丁（仅去掉补丁步骤构建）时探测报 `Cannot read /sys/kernel/security/lsm`，开关打开后 `run_code` 返回 `Script failed: Sandbox is enabled but unavailable`；开关关闭时两者行为一致
+2. **entrypoint / 健康检查无变化** - `qwenpaw init --defaults --accept-security`、`qwenpaw app --host/--port`、`/api/healthz`、`QWENPAW_CHANNEL_PRESET=channels-full` 均兼容；`plugin` 与 `plugins` 两个命令名并存
+3. **MCP** - `mcp` Python 包仍是核心依赖，Node.js 与 Chromium 仍需保留（stdio MCP server 多经 `npx` 启动）。升级实测：post1 的工作区含非默认 MCP 驱动卡时，2.3.1 首次启动自动把随包源码安装到 `plugins/qwenpaw-mcp` 并启用（`automatic: completed`），驱动卡保留；未使用 MCP 的实例不安装，需在「设置 → MCP」点「安装」
+4. **本地模型** - `local-llamacpp` 默认不安装（仅对升级前已在使用本地模型的实例自动装入并启用）。默认镜像中执行 `qwenpaw plugins install /usr/local/lib/python3.13/site-packages/qwenpaw/plugins/bundled/provider/local-llamacpp` 可离线装上插件，但会**联网**把 `huggingface_hub`、`modelscope_hub`、`hf_xet`、`fsspec` 装进**容器层的 site-packages**（`plugin_runtime/` 保持为空），容器重建后丢失。需要本地模型请自建镜像加 `QWENPAW_EXTRAS=local`。Linux 引擎目标只有 CPU 版。本镜像已设置 `QWENPAW_LOCAL_MODEL_UPGRADE_MARKER=/tmp/.local-model-upgrade-checked`，把该插件的启动依赖检查标记从数据卷挪到容器层（官方镜像同理设为 `/app/.local-model-upgrade-checked`），换镜像后会重新检查，而不是被卷里的旧标记跳过
+5. **本地 Whisper** - 依赖 `openai-whisper` 与 `torch`，并要求系统有 `ffmpeg`；镜像未安装 `ffmpeg`（官方镜像同样没有），插件状态会报告 `ffmpeg is not installed`。按上游文档，旧用户若已选 `local_whisper`，首次启动会在后台安装插件与依赖
+6. **`bundled:<id>` 只被安装接口接受** - `POST /api/plugins/install` 的 `source` 支持 `bundled:<频道 id>` 与 `bundled:qwenpaw-mcp`；CLI `qwenpaw plugins install` 只认本地路径或 URL，`bundled:telegram` 会报 `Path not found`（post1 起即如此）。频道热更新请走接口或控制台
+7. **存量卷的频道插件不会自动刷新** - 升级后 `plugins/` 中仍是旧版（如 telegram 0.1.0），实测在 2.3.1 宿主上仍全部被发现、启动无报错；控制台提示更新，或调接口更新（实测 telegram 0.1.0 → 0.1.3）
+8. **镜像内容** - 默认镜像不再包含 `transformers`、`huggingface_hub`、`modelscope`；实测镜像 2.84GB（amd64）。`python:3.13-slim` 现基于 Debian 13 trixie
+
+#### 升级提示
+
+- **重新构建镜像** - 补丁脚本已加入 2.3.1 的版本行，`QWENPAW_VERSION=latest` 需重建才能得到可用的 2.3.1 镜像
+- **升级前备份** - 旧会话在打开时迁移到新的追加写存储，首次打开长会话会多一步迁移
+- **Python 要求不变** - 仍为 `>=3.11, <3.14`；`.nvmrc` 仍为 `22.23.4`（Node 下限未变）
 
 ---
 

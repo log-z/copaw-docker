@@ -37,7 +37,7 @@ surrounding file differs, because 2.3.0.post1 also ships the unrelated
 post-patch digests below are therefore per release, and each is verified before
 anything is written.
 
-As of 2.3.0.post1 the upstream fix is *not* merged: the released
+As of 2.3.1 the upstream fix is *not* merged: the released
 ``_probe_linux_landlock()`` is unchanged and still returns
 ``supported=False`` when securityfs is absent, so this backport is still
 required.
@@ -62,9 +62,12 @@ Pinned releases (LF-normalised SHA-256 of ``qwenpaw/sandbox/config.py``)::
                  (upstream PR head 54edf0e8)
     2.3.0.post1  pre  b833da543e575ea001b7f59147272ab5632a1c0c8b6960835f3db4113cc5d6d9
                  post 0d4731a17087e71f51e97556957a02280681bb657997a094dd63866d03717b35
+    2.3.1        pre  b833da543e575ea001b7f59147272ab5632a1c0c8b6960835f3db4113cc5d6d9
+                 post 0d4731a17087e71f51e97556957a02280681bb657997a094dd63866d03717b35
+                 (``config.py`` is byte-identical to the 2.3.0.post1 wheel)
 
-Both ``pre`` digests were confirmed against the PyPI wheel, not just the git
-tag, so the backport is exact rather than approximate.
+All three ``pre`` digests were confirmed against the PyPI wheel, not just the
+git tag, so the backport is exact rather than approximate.
 
 Regenerating the hashes for a future reviewed upgrade::
 
@@ -112,6 +115,15 @@ TARGETS: tuple[Target, ...] = (
     ),
     Target(
         version="2.3.0.post1",
+        pre_sha256=(
+            "b833da543e575ea001b7f59147272ab5632a1c0c8b6960835f3db4113cc5d6d9"
+        ),
+        post_sha256=(
+            "0d4731a17087e71f51e97556957a02280681bb657997a094dd63866d03717b35"
+        ),
+    ),
+    Target(
+        version="2.3.1",
         pre_sha256=(
             "b833da543e575ea001b7f59147272ab5632a1c0c8b6960835f3db4113cc5d6d9"
         ),
@@ -332,6 +344,14 @@ def main(argv: list[str] | None = None) -> int:
     # ── Already patched: confirm it is a reviewed result ────────────────────
     if APPLIED_MARKER in norm:
         reviewed = post_hash_match(pre_hash)
+        # Several releases ship an identical file, so more than one row can
+        # match; name the installed version's row when it is one of them.
+        if (
+            reviewed is not None
+            and target is not None
+            and target.post_sha256 == pre_hash
+        ):
+            reviewed = target
         if reviewed is not None:
             print(
                 f"Already patched (installed QwenPaw "

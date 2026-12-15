@@ -7,6 +7,8 @@
 #                              注意: 自 v2.0.0 起 ollama 已内置(经 agentscope[model-ollama])，不再是 extras；
 #                                    llamacpp/mlx 已在旧版本移除；
 #                                    自 v2.3.0.post1 起 full 不包含 codex,qoder，需要时显式添加。
+#                                    自 v2.3.1 起 full 不再包含 local,whisper(本地模型/本地转写改为内置插件，
+#                                    extra 仅提供其 Python 依赖)，需要时显式添加。
 #   QWENPAW_INCLUDE_CHANNELS - 是否预装 channels 扩展 (默认: true)
 #                              v2.3.0 起所有官方频道 SDK 移出核心依赖，改为 channels extra。
 #                              预装后频道开箱即用，不会在首次启用时联网安装依赖；
@@ -84,6 +86,7 @@ ENV PYTHONUNBUFFERED=1 \
     QWENPAW_LOG_LEVEL="INFO" \
     QWENPAW_RUNNING_IN_CONTAINER=1 \
     QWENPAW_PORT=8088 \
+    QWENPAW_LOCAL_MODEL_UPGRADE_MARKER=/tmp/.local-model-upgrade-checked \
     TZ=Asia/Shanghai
 
 # 创建非 root 用户（在安装软件之前创建，避免 GID 被占用）

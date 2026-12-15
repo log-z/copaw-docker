@@ -106,6 +106,8 @@ docker compose up → entrypoint.sh → check config.json
 
 > **v2.3.0.post1 note**: Channels are plugins; the console detects version drift against `qwenpaw/official_channels/index.json` and offers a hot-update button (`POST /api/plugins/install` with `bundled:<id>` + `force=true`) — it does NOT auto-update on boot. Codex/Qoder moved out of core into `qwenpaw-harness-*` plugins, and `qwenpaw[full]` no longer includes their extras. WeChat bot tokens moved from `WORKING_DIR/wechat_bot_token` to `<workspace>/wechat/` with no migration. CRITICAL: the container Landlock probe is still unfixed upstream — do not drop `scripts/patch-sandbox-landlock-probe.py`.
 
+> **v2.3.1 note**: MCP, QwenPaw Local (llama.cpp) and local Whisper transcription are plugins whose sources ship inside the wheel as dormant bundled copies (`qwenpaw/plugins/bundled/{optional/mcp,provider/local-llamacpp,transcription/local-whisper}`). A workspace holding a non-default MCP driver card gets `qwenpaw-mcp` installed and enabled automatically at first start (`plugins/.mcp-plugin-migration.json`; verified on an upgraded volume); otherwise nothing is installed until the user asks. `local-llamacpp` can be installed offline with `qwenpaw plugins install <site-packages>/qwenpaw/plugins/bundled/provider/local-llamacpp`, but an explicit install pip-installs its deps (`modelscope-hub`, `huggingface_hub`) into the container layer, not the volume — bake them in with `QWENPAW_EXTRAS=local`. The image also sets `QWENPAW_LOCAL_MODEL_UPGRADE_MARKER=/tmp/.local-model-upgrade-checked`: the marker that suppresses this plugin's startup dependency check must not live in the volume, or a new image would inherit it and skip the check (same reasoning as the official image). `bundled:<id>` is accepted by `POST /api/plugins/install` only; the CLI `plugins install` resolves it as a path and fails. `mcp` stays a core dependency, but `transformers`, `huggingface_hub` and `modelscope` left it, and `qwenpaw[full]` now means `channels + qwenpaw-data + hub` only. Conversations moved to an append-only store (`workspaces/<id>/transcripts/` + `transcript_catalog.db`); old chats migrate when opened. `sandbox/config.py` is byte-identical to 2.3.0.post1, so the Landlock backport is still required and still NOT merged upstream.
+
 ### Data Persistence
 
 All data stored in Docker volume `copaw-data` at `/data/qwenpaw`:
@@ -135,6 +137,7 @@ Key variables (see [.env.example](.env.example) for full list):
 | `QWENPAW_LLM_MAX_RETRIES` | LLM API retry attempts (default: `3`) |
 | `QWENPAW_LLM_MAX_CONCURRENT` | Max concurrent LLM calls (default: `10`) |
 | `QWENPAW_LLM_MAX_QPM` | Max queries per minute (default: `600`) |
+| `QWENPAW_LOCAL_MODEL_UPGRADE_MARKER` | Marker file for "startup dependency check done" on the `local-llamacpp` plugin; the image points it at the container layer (`/tmp/.local-model-upgrade-checked`) so every new container re-checks (v2.3.1+) |
 | `EMBEDDING_API_KEY` | Embedding API key for vector memory search |
 | `TAVILY_API_KEY` | Tavily search API key for web search skill |
 
@@ -174,4 +177,4 @@ Key variables (see [.env.example](.env.example) for full list):
 | [docker-compose.yml](docker-compose.yml) | Docker Compose configuration |
 | [scripts/entrypoint.sh](scripts/entrypoint.sh) | Container startup script |
 | [scripts/healthcheck.sh](scripts/healthcheck.sh) | Health check script |
-| [scripts/patch-sandbox-landlock-probe.py](scripts/patch-sandbox-landlock-probe.py) | Build-time backport of the Landlock probe fix, pinned per release in `TARGETS` (2.3.0, 2.3.0.post1). The upstream fix is NOT merged — required. When bumping `QWENPAW_VERSION`, review `sandbox/config.py`, add a `Target` row, verify with `--print-hashes`. |
+| [scripts/patch-sandbox-landlock-probe.py](scripts/patch-sandbox-landlock-probe.py) | Build-time backport of the Landlock probe fix, pinned per release in `TARGETS` (2.3.0, 2.3.0.post1, 2.3.1). The upstream fix is NOT merged — required. When bumping `QWENPAW_VERSION`, review `sandbox/config.py`, add a `Target` row, verify with `--print-hashes`. |
